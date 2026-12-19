@@ -4,3 +4,7 @@ todo.md
 data/
 .DS_Store
 work_dir/*
+
+/access.local
+/blackdagger-linux
+/local-tags.json
