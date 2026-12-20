@@ -1,25 +1,28 @@
-# Blackcart · Local Distribution & Offline Inventory
+# Blackcart · Hardened Docker Distribution & Offline Inventory
 
-Blackcart packages the minimal, loopback-bound **BlackDagger v3** (`2.6.1-local`) management runtime for isolated Docker environments and provides local package inventory verification. Earlier bundled offensive toolkits and remote installers are retired; do not start historical images or reuse their credentials.
+Blackcart packages the unified **BlackDagger v3** (`3.0.0-local`) Linux binary into a minimal, loopback-only scratch container and verifies local package inventories completely offline. Earlier bundled offensive toolkits and remote installers are permanently retired.
 
-## What's New in v3
+## Highlights
 
-- **Minimal hardened default profile**: Single-process non-root (`UID 65532`) scratch container serving API v2 on loopback only, with runtime data stored strictly in the persistent `/data` volume and kept out of container image layers.
-- **Opt-in System Terminal overlay with dedicated admin secret**: `docker-compose.system-terminal.yml` enables the read-only GoTTY telemetry and administration panel (`BLACKDAGGER_GOTTY_ENABLED=true`) and supports mounting an independent mode-`0600` administrator credential at `/run/secrets/admin_access` (30m max / 5m idle admin session policy, remote session revocation, and sanitized audit trail).
-- **Offline inventory verification**: Schema-1 `inventory.json` verifies local package files against SHA-256 digests without downloading or executing external packages.
+- **Single-process hardened container**: Runs only the unified `blackdagger-linux` binary as non-root (`UID 65532`), with dropped capabilities, a read-only root filesystem, loopback-only port binding (`127.0.0.1:8080`), and persistent workspace state strictly inside `/data`.
+- **Dedicated Admin System Terminal overlay**: `docker-compose.system-terminal.yml` enables the read-only GoTTY telemetry and administration panel (`BLACKDAGGER_GOTTY_ENABLED=true`) and supports an independent mode-`0600` admin secret at `/run/secrets/admin_access` (30m max / 5m idle sessions, remote revocation, and sanitized audit records—with host OS shell disabled).
+- **Offline SHA-256 inventory**: [inventory.json](inventory.json) (schema 1) classifies local workspace packages as **Verified**, **Missing**, **Incompatible**, or **Unknown** strictly against local digests—opening **Inventory** never downloads or installs anything.
 
-## Run the management image
+## Quick Start (Docker Compose)
 
-The current handoff packages management **2.6.1-local** with API v2. Both Compose profiles (`docker-compose.yml` and `docker-compose.system-terminal.yml`) are verified on Linux ARM64. Match the compiled binary to your Docker engine architecture. See the [build matrix](../blackdagger/docs/source/components/build-matrix.rst) for verified digests and scope.
+1. Build the unified Linux binary in `blackdagger` matching your Docker engine architecture (`GOARCH=arm64 make linux-management`, or `amd64` on x64 hosts) and copy `blackdagger-linux` into this directory.
+2. Create a private mode-`0600` `access.local` file containing one random secret of at least 32 characters (outside version control).
+3. Build and launch offline:
 
-Follow [local setup and credential migration](MANAGEMENT.md). Build the reviewed Linux binary locally in `blackdagger`, copy it here as `blackdagger-linux`, and run `docker compose build` followed by `docker compose up --pull never`.
+```sh
+docker compose build
+docker compose up --pull never
+```
 
-## Read inventory
+Open `http://127.0.0.1:8080` and sign in with your local access secret. For the full credential migration checklist and the opt-in System Terminal overlay, see [Container Operations & System Terminal](MANAGEMENT.md) and the [System Terminal section](MANAGEMENT.md#system-terminal).
 
-[The checked-in inventory](inventory.json) uses schema 1 with an empty default component list. **Inventory** classifies local components as **Verified**, **Missing**, **Incompatible**, or **Unknown** by checking workspace files against declared platform metadata and SHA-256 digests. Opening **Inventory** never downloads or installs packages.
+## Verify & Explore
 
-Run `make check` for local distribution validation. See the [English module guide](../blackdagger/docs/source/components/blackcart.rst) in the shared workspace.
-
-## Work inside BlackDagger
-
-**Terminal** accepts 17 workflow commands. **Diagnostics** opens on a selected run. For read-only GoTTY telemetry and dedicated administrator session/audit controls inside management, see [System Terminal](MANAGEMENT.md#system-terminal) (disabled by default; host OS shell execution remains disabled).
+- Run `make check` to validate the local distribution configuration.
+- Inspect verified Linux ARM64 digests and container test coverage in the [build matrix](../blackdagger/docs/source/components/build-matrix.rst).
+- Read the [Blackcart module guide](../blackdagger/docs/source/components/blackcart.rst) for inventory schema details.
